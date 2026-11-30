@@ -10,6 +10,7 @@ is usually live within a minute or two.
   website listed in each store.
 - One folder per app, each with a `privacy.md` (rendered by Jekyll, so
   `cloudfish/privacy.md` is served at `/cloudfish/privacy`).
+- Found Sound's policy source is `design/privacy-policy.md` in the found-sound repo; copy changes here.
 - CloudFish sources live in the CloudFishMailMan repo under `Store/`; copy
   changes here.
 - Everything listed in `.balloons-files` (`index.html`, `main.dart.js`,
