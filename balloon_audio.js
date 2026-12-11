@@ -25,7 +25,14 @@
 const LETTERS = ['l', 'u', 'k', 'e'];
 const VOICES = [...LETTERS, ...LETTERS.map((v) => `${v}_wild`), 'swap'];
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-const asset = (p) => new URL(p, document.baseURI).href;
+// tool/cache_bust.mjs replaces 'dev' with a hash of dsp/ and faustwasm/ at
+// deploy. A new hash gives new URLs, so browsers skip their old cached copy.
+const ASSET_VERSION = 'eb87eae79b';
+const asset = (p) => {
+  const u = new URL(p, document.baseURI);
+  u.searchParams.set('v', ASSET_VERSION);
+  return u.href;
+};
 
 let ctx = null;
 let master = null;
