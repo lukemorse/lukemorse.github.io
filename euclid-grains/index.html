@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1016">
+<title>Euclid Grains</title>
+<style>
+:root{--bg:#0d1016;--bar:#141b25;--line:#263242;--pill:#1a2230;--edge:#3a4a5f;--hover:#25324a;--fg:#d7dde7;--muted:#93a5ba;--on:#2b4d6e;--onedge:#4a7298}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;display:grid;grid-template:"bar bar" auto "pads panel" minmax(0,1fr) / minmax(0,1fr) 280px;background:var(--bg);color:var(--fg);font:13px/1.3 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+header{grid-area:bar;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;background:var(--bar);border-bottom:1px solid var(--line)}
+button{font:inherit;color:var(--fg);background:var(--pill);border:1px solid var(--edge);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+button:hover{background:var(--hover)}
+button[aria-pressed=true]{background:var(--on);border-color:var(--onedge);color:#fff}
+:focus-visible{outline:2px solid #8fc1ee;outline-offset:2px}
+#play{min-width:76px;font-weight:600}
+header label{display:flex;align-items:center;gap:8px;color:var(--muted)}
+header input{width:96px}
+output{color:var(--fg);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+input[type=range]{accent-color:#8fa9c4;height:20px;margin:0;min-width:0}
+#more{display:contents}   /* a bottom sheet on phones, part of the top bar elsewhere */
+#morebtn,#done,#strip{display:none}
+
+main{grid-area:pads;display:grid;grid-template:repeat(2,minmax(0,1fr)) / repeat(4,minmax(0,1fr));gap:8px;padding:10px;min-height:0}
+@media(orientation:portrait){main{grid-template:repeat(4,minmax(0,1fr)) / repeat(2,minmax(0,1fr))}}
+section{min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid transparent;border-radius:14px;cursor:pointer;touch-action:manipulation}
+@media(hover:hover){section:hover{border-color:var(--line)}}
+section.sel{background:var(--bar);border-color:var(--edge)}
+.top{display:flex;align-items:center;gap:6px}
+h2{margin:0 auto 0 0;font-size:15px;font-weight:600}
+.top button{padding:2px 9px;font-size:12px}
+.fit{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+canvas{display:block}
+.fit canvas{width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;border-radius:50%;cursor:grab}
+.fit canvas.drag{cursor:grabbing}
+.muted canvas{opacity:.35}
+
+aside{grid-area:panel;min-height:0;overflow-y:auto;padding:16px;background:var(--bar);border-left:1px solid var(--line)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.acts h2{width:100%;font-size:20px}
+.acts button{flex:1}
+.seq{display:grid;grid-template-columns:auto minmax(0,1fr) 5ch;gap:14px 10px;align-items:center;color:var(--muted)}
+.seq input{width:100%}
+
+/* Phones and small windows: one big pad, a strip to switch sounds, transport near the thumb */
+@media(max-width:700px),(max-height:500px),(max-width:900px) and (orientation:landscape){
+  body{grid-template:"strip" auto "pads" minmax(240px,1fr) "panel" minmax(0,auto) "bar" auto / minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);font-size:14px}
+  button{min-height:44px}
+  #strip{grid-area:strip;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:6px 6px 0}
+  #strip button{display:grid;justify-items:center;gap:2px;padding:5px 0 4px;font-size:11px;color:var(--muted);background:none;border-color:transparent;border-radius:10px}
+  #strip button[aria-pressed=true]{background:var(--on);border-color:var(--onedge);color:#fff}
+  #strip canvas{width:30px;height:30px}
+  main{display:block;padding:6px}
+  section,section.sel{display:none;height:100%;padding:0;border:0;background:none}
+  section.sel{display:flex}
+  .top{display:none}
+  aside{max-height:254px;padding:8px 14px;border:0;border-top:1px solid var(--line)}
+  .acts{flex-wrap:nowrap;margin-bottom:4px}
+  .acts h2{width:auto;font-size:17px}
+  .acts button{flex:none}
+  .seq{gap:0 12px}
+  header{flex-wrap:nowrap;gap:12px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line)}
+  header>label{flex:1;min-width:0}
+  header input{flex:1;width:0}
+  #morebtn,#done{display:block}
+  #more{display:none}
+  #more:popover-open{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:100dvh;overflow-y:auto;margin:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));color:var(--fg);background:var(--bar);border:0;border-top:1px solid var(--edge);border-radius:20px 20px 0 0}
+  #more::backdrop{background:#0009}
+  #more label>span{width:7ch}
+  #more label,#done{grid-column:1/-1}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:36px;background:none;touch-action:pan-y}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#8fa9c4 var(--p),var(--edge) var(--p))}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#8fa9c4 var(--p),var(--edge) var(--p))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:#e8eef6}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#e8eef6}
+}
+@media(max-height:500px) and (orientation:landscape),(min-width:701px) and (max-width:900px) and (orientation:landscape){
+  body{grid-template:"pads strip" auto "pads panel" minmax(0,1fr) "pads bar" auto / minmax(0,1fr) minmax(340px,1fr)}
+  aside{max-height:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="play" title="Space">Play</button>
+  <label>Tempo <input id="bpm" type="range" min="50" max="190" step="1"><output></output></label>
+  <button id="morebtn" popovertarget="more">More</button>
+  <div id="more" popover>
+  <label><span>Swing</span> <input id="swing" type="range" min="0" max="60" step="1"><output></output></label>
+  <label><span>Volume</span> <input id="vol" type="range" min="0" max="100" step="1"><output></output></label>
+  <button id="drift" aria-pressed="false" title="Each centre wanders slowly on its own path">Drift</button>
+  <button id="sounds">Random sounds</button>
+  <button id="rhythms">Random rhythms</button>
+  <button id="reset">Reset</button>
+  <button id="done" popovertarget="more" popovertargetaction="hide">Done</button>
+  </div>
+</header>
+<nav id="strip" aria-label="Sounds"></nav>
+<main></main>
+<aside aria-label="Selected sound">
+  <div class="acts"><h2 id="name"></h2><button id="hear">Hear</button><button id="rand">Random</button><button id="mute" aria-pressed="false">Mute</button></div>
+  <div class="seq"></div>
+</aside>
+<script src="voices.js"></script>
+<script id="engine">
+// ---------- Pure code: no DOM or audio, so it can be tested in Node ----------
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// Evenly spreads `hits` over `steps`, first hit on step 0, then rotates to the right.
+function euclid(hits, steps, rot) {
+  return Array.from({length: steps}, (_, i) => {
+    const j = (((i - rot) % steps) + steps) % steps;
+    return (j * hits) % steps < hits;
+  });
+}
+
+// The sounds are Faust programs in dsp/, compiled into voices.js by build.mjs.
+const RHYTHMS = {Thump: [4, 16, 0], Glass: [5, 16, 2], String: [7, 16, 1], Dust: [9, 16, 0], Voice: [3, 8, 1], Metal: [11, 24, 3], Fold: [5, 12, 0], Drop: [3, 16, 6]};
+// Each parameter: [name, min, max, start position 0..1, 'lin' for linear or 'log' for exponential]
+const toParam = ({name, min, max, init, log}) =>
+  [name, min, max, log ? Math.log(init / min) / Math.log(max / min) : (init - min) / (max - min), log ? 'log' : 'lin'];
+// `p` are the dots on the pad, `x` the three extra sliders in the panel.
+const VOICES = FAUST_VOICES.map(f => {
+  const [hits, steps, rot] = RHYTHMS[f.name];
+  return {name: f.name, hits, steps, rot, faust: f, p: f.params.map(toParam), x: f.extras.map(toParam)};
+});
+const startExtra = v => v.x.map(p => p[3]);
+
+// Starts one Faust instance per voice. Its memory holds the Faust state, then an output pointer, then one block of audio.
+const BLOCK = 1024;
+async function loadVoices(sr) {
+  const env = {};
+  for (const f of ['sin', 'cos', 'tan', 'tanh', 'exp', 'log', 'pow']) env[`_${f}f`] = Math[f];
+  await Promise.all(VOICES.map(async v => {
+    const ptr = (v.faust.size + 15) & ~15, buf = ptr + 16;
+    const memory = new WebAssembly.Memory({initial: Math.ceil((buf + BLOCK * 4) / 65536)});
+    const bytes = Uint8Array.from(atob(v.faust.wasm), c => c.charCodeAt(0));
+    const {instance} = await WebAssembly.instantiate(bytes, {env: {...env, memory}});
+    instance.exports.init(0, sr);
+    new Int32Array(memory.buffer)[ptr / 4] = buf;
+    v.dsp = {x: instance.exports, ptr, block: new Float32Array(memory.buffer, buf, BLOCK)};
+  }));
+}
+
+function paramValue([, min, max, , kind], u) {
+  return kind === 'lin' ? min + (max - min) * u : min * Math.pow(max / min, u);
+}
+
+// Plays one grain through the voice's Faust program. `us` holds the 0..1 position of each parameter; `stretch` multiplies the length; `extra` holds the panel sliders' 0..1 positions.
+function renderGrain(voice, us, sr, stretch = 1, extra = startExtra(voice)) {
+  const {x, ptr, block} = voice.dsp, {at, params, extras} = voice.faust; let length;
+  x.instanceClear(0);
+  voice.p.forEach((p, i) => { const v = paramValue(p, us[i]); x.setParamValue(0, params[i].index, v); if (p[0] === 'length') length = v; });
+  voice.x.forEach((p, i) => x.setParamValue(0, extras[i].index, paramValue(p, extra[i])));
+  x.setParamValue(0, at.stretch, stretch);
+  if (at.seed !== undefined) x.setParamValue(0, at.seed, Math.floor(Math.random() * 1e6));
+  x.setParamValue(0, at.gate, 1);
+  const n = Math.round(length * stretch * sr), out = new Float32Array(n);
+  for (let i = 0; i < n; i += BLOCK) {
+    const m = Math.min(BLOCK, n - i);
+    x.compute(0, m, 0, ptr); out.set(block.subarray(0, m), i);
+  }
+  // Even out loudness across the morph range: limit by peak and by the loudest 10 ms
+  const w = Math.round(.01 * sr); let e = 0, best = 0, peak = 0;
+  for (let i = 0; i < n; i++) { peak = Math.max(peak, Math.abs(out[i])); e += out[i] ** 2 - (i >= w ? out[i - w] ** 2 : 0); if (e > best) best = e; }
+  const g = Math.min(.8 / (peak || 1), .3 / (Math.sqrt(best / w) || 1));
+  for (let i = 0; i < n; i++) out[i] *= g;
+  return out;
+}
+
+// Orbit geometry, in units of the pad radius: nearer the centre means a higher value.
+const INNER = .1;
+function orbitValue(o, dot) {
+  return clamp((o.r - Math.hypot(dot.x - o.x, dot.y - o.y)) / (o.r - INNER), 0, 1);
+}
+function placeDot(o, angle, u) {
+  const d = o.r - u * (o.r - INNER);
+  return {x: o.x + Math.cos(angle) * d, y: o.y + Math.sin(angle) * d};
+}
+</script>
+<script>
+const COLOURS = ['#ff8a70', '#ffd166', '#6fe0a8', '#68c5ff', '#c69bff'];
+const KEY = 'euclid-grains-1', LIMIT = .82;   // LIMIT keeps circles inside the step ring
+const $ = id => document.getElementById(id);
+
+function defaults() {
+  return {sel: 0, bpm: 112, swing: 0, vol: 75, drift: false, tracks: VOICES.map((v, k) => {
+    const o = {x: 0, y: 0, r: .74};
+    return {hits: v.hits, steps: v.steps, rot: v.rot, level: 75, stretch: 0, mute: false, o, extra: startExtra(v),
+      dots: v.p.map((p, i) => placeDot(o, -Math.PI / 2 + k * .35 + i * TAU / v.p.length, p[3]))};
+  })};
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.tracks.length === VOICES.length && s.tracks.every((t, k) => t.dots.length === VOICES[k].p.length)) { s.tracks.forEach((t, k) => { t.stretch ??= 0; if (t.extra?.length !== VOICES[k].x.length) t.extra = startExtra(VOICES[k]); }); s.sel = VOICES[s.sel] ? s.sel : 0; return s; }
+  } catch {}
+  return defaults();
+}
+let S = load(), saveTimer;
+const stretchOf = t => 2 ** (t.stretch / 10);   // slider -20..30 gives 1/4x..8x
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 300); };
+
+// ---------- Audio and scheduling ----------
+let ctx, master, playing = false, tick = 0, nextTime = 0;
+const live = VOICES.map(() => ({gain: null, pan: null, events: [], step: -1, flash: -9, drag: null, hover: -1}));
+
+function setupAudio() {
+  ctx = new AudioContext({latencyHint: 'interactive'});
+  master = ctx.createGain();
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -8; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .08; lim.knee.value = 4;
+  master.connect(lim).connect(ctx.destination);
+  live.forEach((l, k) => {
+    l.gain = ctx.createGain(); l.pan = ctx.createStereoPanner();
+    l.pan.pan.value = [0, .35, -.3, .5, -.1, -.5, .15, -.4][k];
+    l.gain.connect(l.pan).connect(master);
+  });
+  applyLevels();
+}
+function applyLevels() {
+  if (!ctx) return;
+  master.gain.setTargetAtTime((S.vol / 100) ** 2, ctx.currentTime, .01);
+  live.forEach((l, k) => l.gain.gain.setTargetAtTime(S.tracks[k].mute ? 0 : (S.tracks[k].level / 100) ** 2 * 1.4, ctx.currentTime, .01));
+}
+// With drift on, each centre wanders around where you left it.
+function centre(k, time) {
+  const o = S.tracks[k].o;
+  if (!S.drift || live[k].drag) return o;
+  const a = time * (.23 + k * .037) + k * 1.7, c = {x: o.x + .3 * Math.sin(a), y: o.y + .3 * Math.sin(a * 1.31 + k), r: o.r};
+  return fit(c);
+}
+function fit(c) { const d = Math.hypot(c.x, c.y); if (d > .7) { c.x *= .7 / d; c.y *= .7 / d; } return c; }
+const now = () => ctx ? ctx.currentTime : 0;
+
+function playGrain(k, time) {
+  const o = centre(k, time), data = renderGrain(VOICES[k], S.tracks[k].dots.map(d => orbitValue(o, d)), ctx.sampleRate, stretchOf(S.tracks[k]), S.tracks[k].extra);
+  const buf = ctx.createBuffer(1, data.length, ctx.sampleRate); buf.copyToChannel(data, 0);
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(live[k].gain); src.start(time);
+}
+function schedule() {
+  if (!playing) return;
+  if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + .02;   // recover after a stall instead of bunching up
+  while (nextTime < ctx.currentTime + .1) {
+    const six = 15 / S.bpm, time = nextTime + (tick % 2 ? six * S.swing / 100 : 0);
+    S.tracks.forEach((t, k) => {
+      const step = tick % t.steps, hit = euclid(t.hits, t.steps, t.rot)[step];
+      if (hit && !t.mute) playGrain(k, time);
+      live[k].events.push({time, step, hit: hit && !t.mute});
+    });
+    nextTime += six; tick++;
+  }
+}
+// A worker clock keeps time while the tab is in the background.
+try {
+  const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'], {type: 'text/javascript'})));
+  w.onmessage = schedule;
+} catch { setInterval(schedule, 25); }
+
+let loading;
+async function ready() { if (!ctx) setupAudio(); await (loading ??= loadVoices(ctx.sampleRate)); if (ctx.state !== 'running') await ctx.resume(); }
+async function toggle() {
+  if (!playing) { await ready(); tick = 0; nextTime = ctx.currentTime + .06; }
+  playing = !playing;
+  live.forEach(l => { l.events = []; l.step = -1; });
+  $('play').textContent = playing ? 'Stop' : 'Play';
+  $('play').setAttribute('aria-pressed', playing);
+}
+async function audition(k) { await ready(); playGrain(k, ctx.currentTime + .005); live[k].flash = ctx.currentTime; }
+
+// ---------- Pads, sound strip and the selected sound's panel ----------
+const cards = VOICES.map((v, k) => {
+  const el = document.createElement('section'), tab = document.createElement('button');
+  el.innerHTML = `<div class="top"><h2>${v.name}</h2><button aria-label="Mute ${v.name}">Mute</button></div>
+    <div class="fit"><canvas tabindex="0" role="application" aria-label="${v.name} morph pad. Arrow keys move the centre."></canvas></div>`;
+  tab.innerHTML = `<canvas></canvas>${v.name}`;
+  document.querySelector('main').append(el); $('strip').append(tab);
+  const c = {el, tab, cv: el.querySelector('canvas'), mini: tab.querySelector('canvas'), mute: el.querySelector('button')};
+  c.mute.onclick = () => toggleMute(k);
+  tab.onclick = () => select(k);
+  el.onclick = e => { if (!e.target.closest('button')) select(k); };   // anywhere on the card, except Mute
+  c.cv.onfocus = () => select(k);
+  bindPad(k, c.cv);
+  return c;
+});
+function select(k) { if (S.sel !== k) { S.sel = k; sync(); } }
+function toggleMute(k) { S.tracks[k].mute = !S.tracks[k].mute; sync(); }
+
+const panel = document.querySelector('.seq'), inputs = {};
+panel.innerHTML = [['hits','Hits'],['steps','Steps'],['rot','Rotate'],['stretch','Length ×'],['level','Level']].map(([f, n]) =>
+  `<span>${n}</span><input type="range" data-f="${f}" aria-label="${n}"><output></output>`).join('')
+  + VOICES[0].x.map((_, i) => `<span></span><input type="range" data-x="${i}" min="0" max="1"><output></output>`).join('');   // relabelled for each sound
+const extraInputs = [...panel.querySelectorAll('[data-x]')];
+extraInputs.forEach((el, i) => {
+  el.oninput = () => { S.tracks[S.sel].extra[i] = +el.value; sync(); };
+  el.onchange = () => { if (!playing) audition(S.sel); };
+});
+panel.querySelectorAll('[data-f]').forEach(i => {
+  inputs[i.dataset.f] = i;
+  i.oninput = () => { const t = S.tracks[S.sel]; t[i.dataset.f] = +i.value; t.hits = Math.min(t.hits, t.steps); t.rot = Math.min(t.rot, t.steps - 1); sync(); };
+});
+$('hear').onclick = () => audition(S.sel);
+$('rand').onclick = () => { scatter(S.sel); sync(); if (!playing) audition(S.sel); };
+$('mute').onclick = () => toggleMute(S.sel);
+function scatter(k) {
+  const t = S.tracks[k];
+  t.dots = t.dots.map((d, i) => { const a = i * TAU / t.dots.length + Math.random() * .8, r = .15 + Math.random() * (LIMIT - .15); return {x: Math.cos(a) * r, y: Math.sin(a) * r}; });
+}
+function setSlider(i, value, text = value) {
+  i.value = value; i.nextElementSibling.value = text;
+  i.style.setProperty('--p', (value - i.min) / (i.max - i.min) * 100 + '%');   // filled part of the track on phones
+}
+function showExtra(p, u, whole) {
+  const v = paramValue(p, u);
+  if (whole) return Math.round(v);
+  if (p[1] < 0) return (v > .004 ? '+' : '') + (Math.round(v * 100) || 0) + '%';
+  return Math.round(u * 100) + '%';
+}
+function sync() {
+  S.tracks.forEach((t, k) => {
+    const {el, tab, mute} = cards[k], sel = k === S.sel;
+    el.classList.toggle('sel', sel); el.classList.toggle('muted', t.mute); tab.classList.toggle('muted', t.mute);
+    tab.setAttribute('aria-pressed', sel); mute.setAttribute('aria-pressed', t.mute);
+  });
+  const t = S.tracks[S.sel], range = {hits: [0, t.steps], steps: [2, 32], rot: [0, t.steps - 1], stretch: [-20, 30], level: [0, 100]};
+  $('name').textContent = VOICES[S.sel].name;
+  $('mute').setAttribute('aria-pressed', t.mute);
+  for (const f in inputs) { [inputs[f].min, inputs[f].max] = range[f]; setSlider(inputs[f], t[f], f === 'stretch' ? '×' + +stretchOf(t).toFixed(2) : t[f]); }
+  extraInputs.forEach((el, i) => {
+    const p = VOICES[S.sel].x[i], label = p[0][0].toUpperCase() + p[0].slice(1), whole = VOICES[S.sel].faust.extras[i].step === 1 && p[2] - p[1] < 10;
+    el.previousElementSibling.textContent = label; el.setAttribute('aria-label', label);
+    el.step = whole ? 1 / (p[2] - p[1]) : .01;
+    setSlider(el, t.extra[i], showExtra(p, t.extra[i], whole));
+  });
+  for (const f of ['bpm', 'swing', 'vol']) setSlider($(f), S[f]);
+  $('drift').setAttribute('aria-pressed', S.drift);
+  applyLevels(); save();
+}
+for (const f of ['bpm', 'swing', 'vol']) $(f).oninput = e => { S[f] = +e.target.value; sync(); };
+$('play').onclick = toggle;
+$('drift').onclick = () => { S.drift = !S.drift; sync(); };
+$('sounds').onclick = () => { S.tracks.forEach((_, k) => scatter(k)); sync(); };
+$('rhythms').onclick = () => { S.tracks.forEach(t => {
+  t.steps = [8, 12, 16, 16, 16, 24][Math.floor(Math.random() * 6)];
+  t.hits = 1 + Math.floor(Math.random() * t.steps * .6); t.rot = Math.floor(Math.random() * t.steps); }); sync(); };
+$('reset').onclick = () => { S = {...defaults(), sel: S.sel}; sync(); };
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); toggle(); } });
+
+// ---------- Orbit pads ----------
+function bindPad(k, cv) {
+  const at = e => { const b = cv.getBoundingClientRect(); return {x: ((e.clientX - b.left) / b.width * 2 - 1), y: ((e.clientY - b.top) / b.height * 2 - 1), px: 2 / b.width}; };
+  const pick = (p, touch) => {
+    const t = S.tracks[k], o = centre(k, now()), ds = t.dots.map(d => Math.hypot(d.x - p.x, d.y - p.y)), i = ds.indexOf(Math.min(...ds));
+    const c = Math.hypot(p.x - o.x, p.y - o.y);
+    if (ds[i] < (touch ? 24 : 16) * p.px) return {kind: 'dot', i};
+    if (Math.abs(c - o.r) < (touch ? 14 : 8) * p.px) return {kind: 'ring'};
+    return {kind: 'centre'};   // the centre handle, or any empty space
+  };
+  cv.onpointerdown = e => {
+    select(k);
+    const touch = e.pointerType === 'touch', p = at(e), h = pick(p, touch), o = centre(k, now()), t = S.tracks[k];
+    t.o = {...o}; live[k].drag = {...h, touch, dx: o.x - p.x, dy: o.y - p.y};
+    cv.setPointerCapture(e.pointerId); cv.classList.add('drag');
+  };
+  cv.onpointermove = e => {
+    const p = at(e), g = live[k].drag, t = S.tracks[k];
+    if (!g) { const h = pick(p); live[k].hover = h.kind === 'dot' ? h.i : -1; return; }
+    if (g.kind === 'dot') { const m = Math.max(1, Math.hypot(p.x, p.y) / LIMIT); t.dots[g.i] = {x: p.x / m, y: p.y / m}; }
+    else if (g.kind === 'ring') t.o.r = clamp(Math.hypot(p.x - t.o.x, p.y - t.o.y), .25, 1.4);
+    else t.o = fit({x: p.x + g.dx, y: p.y + g.dy, r: t.o.r});
+    save();
+  };
+  cv.onpointerup = cv.onpointercancel = () => { if (live[k].drag && !playing) audition(k); live[k].drag = null; cv.classList.remove('drag'); };
+  cv.onpointerleave = () => { live[k].hover = -1; };
+  cv.onkeydown = e => {
+    const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if (!d) return; e.preventDefault(); const o = S.tracks[k].o;
+    S.tracks[k].o = fit({x: o.x + d[0] * .04, y: o.y + d[1] * .04, r: o.r}); save(); if (!playing) audition(k);
+  };
+}
+function show(p, u, stretch) {
+  const v = paramValue(p, u) * (p[0] === 'length' ? stretch : 1);
+  if (p[0] === 'length') return Math.round(v * 1000) + ' ms';
+  if (['pitch', 'colour', 'ring', 'bright'].includes(p[0]) && p[4] !== 'lin') return v >= 1000 ? (v / 1000).toFixed(1) + ' kHz' : Math.round(v) + ' Hz';
+  return Math.round(u * 100) + '%';
+}
+// Sizes a canvas to its box and returns [context, width], or null while it is hidden.
+function prepare(cv) {
+  const W = cv.clientWidth, dpr = devicePixelRatio || 1, px = Math.round(W * dpr);
+  if (!px) return null;
+  if (cv.width !== px || cv.height !== px) cv.width = cv.height = px;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, W);
+  return [g, W];
+}
+const disc = (g, x, y, r, a = 0, b = TAU) => { g.beginPath(); g.arc(x, y, r, a, b); };
+const glowOf = (l, time) => Math.exp(-Math.max(0, time - l.flash) * 14);
+function drawRing(g, k, R, mini) {
+  const t = S.tracks[k], ring = R * (mini ? .88 : .94), dotR = clamp(R * .034 * Math.min(1, 22 / t.steps) + 1, mini ? 1 : 2.5, 7);
+  euclid(t.hits, t.steps, t.rot).forEach((hit, i) => {
+    const a = i / t.steps * TAU - Math.PI / 2, x = R + Math.cos(a) * ring, y = R + Math.sin(a) * ring, cur = playing && i === live[k].step;
+    disc(g, x, y, mini && cur ? 2.2 : hit ? dotR : dotR * .5); g.fillStyle = cur ? '#fff' : hit ? '#8fc1ee' : mini ? '#5b6f88' : '#3a4a5f'; g.fill();
+    if (cur && !mini) { disc(g, x, y, dotR + 3); g.strokeStyle = '#ffffff99'; g.lineWidth = 1.5; g.stroke(); }
+  });
+}
+function drawMini(k, time) {
+  const p = prepare(cards[k].mini); if (!p) return;
+  const [g, W] = p; drawRing(g, k, W / 2, true);
+  disc(g, W / 2, W / 2, W * .17); g.fillStyle = `rgba(250,250,250,${.12 + .8 * glowOf(live[k], time)})`; g.fill();
+}
+function draw(k, time) {
+  const p = prepare(cards[k].cv); if (!p) return;
+  const [g, W] = p, t = S.tracks[k], l = live[k], R = W / 2, o = centre(k, time), X = x => R + x * R, circle = (...a) => disc(g, ...a);
+  drawRing(g, k, R);
+
+  // Orbit
+  g.save(); circle(R, R, R * .875); g.fillStyle = '#111'; g.fill(); g.clip();
+  g.strokeStyle = '#ffffff0d'; g.lineWidth = 1; g.beginPath();
+  for (let i = -3; i <= 3; i++) { const q = X(i * .29); g.moveTo(q, 0); g.lineTo(q, W); g.moveTo(0, q); g.lineTo(W, q); } g.stroke();
+  const cx = X(o.x), cy = X(o.y), glow = glowOf(l, time);
+  circle(cx, cy, o.r * R); g.strokeStyle = '#ffffff40'; g.lineWidth = 1.5; g.stroke();
+  circle(cx, cy, INNER * R * (1 + .5 * glow)); g.fillStyle = `rgba(250,250,250,${.15 + .7 * glow})`; g.fill(); g.strokeStyle = '#fafafa80'; g.stroke();
+  g.restore();
+
+  g.font = '12px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  t.dots.forEach((d, i) => {
+    const u = orbitValue(o, d), x = X(d.x), y = X(d.y), active = l.hover === i || l.drag;
+    g.lineWidth = 2.5; circle(x, y, 12); g.strokeStyle = '#ffffff30'; g.stroke();
+    circle(x, y, 12, -Math.PI / 2, -Math.PI / 2 + u * TAU); g.strokeStyle = '#fffffff0'; g.stroke();
+    circle(x, y, 7.5); g.fillStyle = COLOURS[i]; g.fill();
+    const text = active ? show(VOICES[k].p[i], u, stretchOf(t)) : VOICES[k].p[i][0], held = l.drag?.touch && l.drag.kind === 'dot' && l.drag.i === i;
+    const ty = held ? Math.max(10, y - 42) : y + (d.y > .55 ? -22 : 22);   // above the finger while dragging
+    g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#0d1016cc'; g.strokeText(text, x, ty); g.fillStyle = COLOURS[i]; g.fillText(text, x, ty);
+  });
+}
+function frame() {
+  const heard = now() - (ctx ? ctx.outputLatency || 0 : 0);
+  live.forEach((l, k) => {
+    while (l.events.length && l.events[0].time <= heard) { const e = l.events.shift(); l.step = e.step; if (e.hit) l.flash = e.time; }
+    draw(k, heard); drawMini(k, heard);
+  });
+  requestAnimationFrame(frame);
+}
+sync(); frame();
+</script>
+</body>
+</html>

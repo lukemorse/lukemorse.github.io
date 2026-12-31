@@ -13,6 +13,9 @@ is usually live within a minute or two.
 - Found Sound's policy source is `design/privacy-policy.md` in the found-sound repo; copy changes here.
 - CloudFish sources live in the CloudFishMailMan repo under `Store/`; copy
   changes here.
+- `euclid-grains/` is a browser instrument, served at `/euclid-grains/`. Its
+  source is `~/development/experiments/euclid-grains`; don't edit the copy here.
+  Run `./deploy.sh` there to update it, then commit and push here.
 - Everything listed in `.balloons-files` (`index.html`, `main.dart.js`,
   `flutter*.js`, `balloon_audio.js`, `assets/`, `dsp/`, `faustwasm/`, ...) is
   the home page: a Flutter web build of `~/development/luke_balloons`. Don't

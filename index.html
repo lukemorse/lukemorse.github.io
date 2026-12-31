@@ -372,7 +372,7 @@
       position: fixed; z-index: 3; inset: auto; margin: 0; overflow: visible;
       left: calc(env(safe-area-inset-left) + 10px);
       bottom: calc(env(safe-area-inset-bottom) + 82px);
-      box-sizing: border-box; width: min(310px, calc(100vw - 20px));
+      box-sizing: border-box; width: min(342px, calc(100vw - 20px)); /* fits 7 link icons in a row */
       padding: 16px 18px 14px; border-radius: 26px;
       /* candy-stripe border via two backgrounds */
       border: 3px solid transparent;
@@ -467,7 +467,7 @@
     #about li a:hover { color: var(--c-h); }
     /* Round icon buttons: quiet ink by default, filled with a balloon color
        (text-safe, so the white icon keeps 4.5:1) on hover/focus. */
-    #about .links { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    #about .links { margin: 12px -2px 0; display: flex; flex-wrap: wrap; gap: 8px; }
     #about .links a {
       position: relative; -webkit-tap-highlight-color: transparent;
       display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
@@ -483,6 +483,7 @@
     #about .links a:nth-child(4) { --c: var(--k-t); }  /* grass: green */
     #about .links a:nth-child(5) { --c: var(--l2-t); } /* smoke: orange */
     #about .links a:nth-child(6) { --c: var(--e2-t); } /* flower: purple */
+    #about .links a:nth-child(7) { --c: var(--u-t); }  /* ring of dots: indigo */
     /* Invisible 44x44 hit area (36 + 4px each side). With the 8px gap,
        neighbors' areas meet but don't overlap, and rows stay apart too. */
     #about .links a::after { content: ""; position: absolute; inset: -4px; }
@@ -577,6 +578,9 @@
       </a>
       <a href="https://lukemorse.bandcamp.com/album/spring-music" target="_blank" rel="noopener" aria-label="Spring Music on Bandcamp" title="Spring Music">
         <svg class="m" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-570q34 0 57-24t23-56q0-34-23-57t-57-23q-32 0-56 23t-24 57q0 32 24 56t56 24Zm0 190q-36 0-65.5-21.5T371-458q-6 0-12.5.5t-12.5.5q-48 0-82-34t-34-82q0-20 8-39.5t23-37.5q-14-18-22-37.5t-8-39.5q0-48 33.5-82t81.5-34q6 0 12.5.5t12.5.5q14-35 43.5-56.5T480-920q36 0 65.5 21.5T589-842q6 0 12.5-.5t12.5-.5q48 0 81.5 34t33.5 82q0 20-7.5 39.5T699-650q14 18 22 37.5t8 39.5q0 48-33.5 82T614-457q-6 0-12.5-.5T589-458q-14 35-43.5 56.5T480-380Zm0 300q0-123 85.5-225T770-432q14-3 27.5-.5T820-419q10 11 12 24.5t-1 27.5q-26 118-128 202.5T480-80Zm0 0q0-123-85.5-225T190-432q-14-3-27.5-.5T140-419q-10 11-12 25t1 28q26 118 128 202t223 84Z"/></svg>
+      </a>
+      <a href="/euclid-grains/" aria-label="Euclid Grains" title="Euclid Grains">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><circle cx="12" cy="3.5" r="2.8"/><circle cx="18.01" cy="5.99" r="1.4"/><circle cx="20.5" cy="12" r="1.4"/><circle cx="18.01" cy="18.01" r="2.8"/><circle cx="12" cy="20.5" r="1.4"/><circle cx="5.99" cy="18.01" r="1.4"/><circle cx="3.5" cy="12" r="2.8"/><circle cx="5.99" cy="5.99" r="1.4"/></svg>
       </a>
     </p>
   </div>
